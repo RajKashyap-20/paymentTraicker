@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.env
+.env.local
+coverage/
+target/
+.DS_Store
+*.log
+local.properties
+.gradle/
+.idea/
+android-app/**/build/
+android-app/.kotlin/
+
