@@ -34,6 +34,10 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --include=optional
+      - name: Ensure Rollup Linux native binary
+        run: |
+          rollup_version=$(node -p "require('./node_modules/rollup/package.json').version")
+          npm install --no-save --package-lock=false "@rollup/rollup-linux-x64-gnu@$rollup_version"
       - run: npm run build
 
   android:

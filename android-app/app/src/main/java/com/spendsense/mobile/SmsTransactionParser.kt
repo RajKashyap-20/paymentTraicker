@@ -43,7 +43,7 @@ object SmsTransactionParser {
         if (body.isBlank()) return null
         val normalized = body.lowercase(Locale.ROOT)
         if (Regex("""\b(?:otp|one.time.password|verification code)\b""").containsMatchIn(normalized)) return null
-        if (!Regex("""\b(?:debited|credited|paid|received|spent|purchase|refund|reversed|withdrawn|cashback|transferred)\b""")
+        if (!Regex("""\b(?:debited|credited|paid|received|spent|purchase|refund(?:ed)?|reversed|withdrawn|cashback|transferred)\b""")
                 .containsMatchIn(normalized)) return null
 
         val rawAmount = amountPattern.find(body)?.groupValues?.getOrNull(1) ?: return null
@@ -60,7 +60,7 @@ object SmsTransactionParser {
         if (amountPaise <= 0) return null
 
         val type = when {
-            Regex("""\b(?:refund|reversed|cashback)\b""").containsMatchIn(normalized) -> "refund"
+            Regex("""\b(?:refund(?:ed)?|reversed|cashback)\b""").containsMatchIn(normalized) -> "refund"
             Regex("""\btransferred\b""").containsMatchIn(normalized) -> "transfer"
             Regex("""\b(?:credited|received)\b""").containsMatchIn(normalized) -> "income"
             else -> "expense"

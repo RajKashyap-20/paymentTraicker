@@ -14,7 +14,7 @@ class SmsTransactionParserTest {
         )
         assertEquals(45_050L, parsed?.amountPaise)
         assertEquals("expense", parsed?.type)
-        assertEquals("other", parsed?.paymentMethod)
+        assertEquals("upi", parsed?.paymentMethod)
         assertEquals("Cafe", parsed?.merchant)
         assertEquals("2026-12-06T12:00:00.000Z", parsed?.transactionDate)
     }
