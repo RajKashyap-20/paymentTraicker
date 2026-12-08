@@ -10,11 +10,18 @@ import MonthPicker from "../components/MonthPicker";
 import { getBudget, getMonthlySummary, getYearlySummary, syncMonthlyExpense } from "../services/localDatabase";
 import { rupees } from "../utils/money";
 
-const colors = ["#5775e8", "#36a88a", "#e7a84b", "#d8788a", "#8d7bd1", "#59a7be", "#a9b66b"];
+const colors = ["#9a7aff", "#38c7dc", "#36c4a4", "#ff8ebc", "#e5aa59", "#688dff", "#b080ff"];
 const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 function previousMonth(month, year) {
   return month === 1 ? { month: 12, year: year - 1 } : { month: month - 1, year };
+}
+
+function formatExpenseAxis(value) {
+  if (value >= 100_000_000) return `₹${(value / 100_000_000).toFixed(1)}Cr`;
+  if (value >= 10_000_000) return `₹${(value / 10_000_000).toFixed(1)}L`;
+  if (value >= 100_000) return `₹${Math.round(value / 100_000)}k`;
+  return `₹${Math.round(value / 100)}`;
 }
 
 function Metric({ label, value, note, tone }) {
@@ -112,11 +119,14 @@ export default function Dashboard() {
     .filter((item) => item.value > 0)
     .sort((a, b) => b.value - a.value);
   const cloudMonths = cloudYearly?.months || [];
-  const monthBars = (cloudMonths.length ? cloudMonths : yearly.months).map((item) => ({
+  const hasSyncedYearExpenses = cloudMonths.some((item) => item.expensePaise > 0);
+  const chartMonths = hasSyncedYearExpenses ? cloudMonths : yearly.months;
+  const monthBars = chartMonths.map((item) => ({
     month: monthNames[item.month - 1],
     expense: item.expensePaise ?? item.expense,
     selected: item.month === month
   }));
+  const hasChartData = monthBars.some((item) => item.expense > 0);
   const localSpent = data.expense;
   const budgetLimit = budget?.totalLimit || 0;
   const budgetUsed = budgetLimit ? Math.round(localSpent / budgetLimit * 100) : null;
@@ -165,21 +175,42 @@ export default function Dashboard() {
       <section className="dashboard-grid">
         <article className="panel chart-panel yearly-panel">
           <div className="panel-heading">
-            <div><h2>Synced spending through the year</h2><p>Monthly expense totals across your synced devices for {year}</p></div>
+            <div>
+              <h2>Spending through the year</h2>
+              <p>{hasSyncedYearExpenses
+                ? `Monthly expense totals synced across your devices for ${year}`
+                : hasChartData
+                  ? `Showing this browser's monthly expenses for ${year} until synced totals are available`
+                  : `No expense transactions recorded for ${year} yet`}</p>
+            </div>
             <span className="chart-legend"><i /> Expenses</span>
           </div>
           <div className="chart chart-tall">
-            <ResponsiveContainer>
-              <BarChart data={monthBars} margin={{ top: 8, right: 6, left: 0, bottom: 0 }}>
-                <CartesianGrid vertical={false} stroke="#edf0f5" />
-                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: "#8290a4", fontSize: 12 }} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fill: "#8290a4", fontSize: 11 }} tickFormatter={(value) => value === 0 ? "₹0" : `₹${Math.round(value / 100000)}k`} width={42} />
-                <Tooltip formatter={(value) => [rupees(value), "Expenses"]} cursor={{ fill: "#f5f7fb" }} />
-                <Bar dataKey="expense" radius={[5, 5, 0, 0]} maxBarSize={34}>
-                  {monthBars.map((item) => <Cell key={item.month} fill={item.selected ? "#536fe0" : "#cbd4f5"} />)}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+            {hasChartData ? (
+              <ResponsiveContainer>
+                <BarChart data={monthBars} margin={{ top: 8, right: 6, left: 0, bottom: 0 }}>
+                  <CartesianGrid vertical={false} stroke="#263454" />
+                  <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: "#93a2c6", fontSize: 12 }} />
+                  <YAxis axisLine={false} tickLine={false} tick={{ fill: "#93a2c6", fontSize: 11 }} tickFormatter={formatExpenseAxis} width={48} />
+                  <Tooltip
+                    formatter={(value) => [rupees(value), "Expenses"]}
+                    cursor={{ fill: "rgba(132, 111, 255, .1)" }}
+                    contentStyle={{ background: "rgba(12, 18, 36, .96)", border: "1px solid rgba(143, 157, 224, .24)", borderRadius: 12, boxShadow: "0 16px 36px rgba(0, 0, 0, .35)" }}
+                    itemStyle={{ color: "#70d7e8" }}
+                    labelStyle={{ color: "#b8c4e3" }}
+                  />
+                  <Bar dataKey="expense" radius={[7, 7, 2, 2]} maxBarSize={38}>
+                    {monthBars.map((item) => <Cell key={item.month} fill={item.selected ? "#9a7aff" : "#38c7dc"} />)}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="chart-empty" role="status">
+                <span className="chart-empty-mark">↗</span>
+                <strong>No spending data yet</strong>
+                <span>Add an expense to see your monthly trend here.</span>
+              </div>
+            )}
           </div>
         </article>
 
@@ -192,7 +223,12 @@ export default function Dashboard() {
                   <Pie data={categoryData} dataKey="value" nameKey="name" innerRadius={62} outerRadius={88} paddingAngle={3} stroke="none">
                     {categoryData.map((item, index) => <Cell key={item.name} fill={colors[index % colors.length]} />)}
                   </Pie>
-                  <Tooltip formatter={(value) => rupees(value)} />
+                  <Tooltip
+                    formatter={(value) => rupees(value)}
+                    contentStyle={{ background: "rgba(12, 18, 36, .96)", border: "1px solid rgba(143, 157, 224, .24)", borderRadius: 12, boxShadow: "0 16px 36px rgba(0, 0, 0, .35)" }}
+                    itemStyle={{ color: "#70d7e8" }}
+                    labelStyle={{ color: "#b8c4e3" }}
+                  />
                 </PieChart></ResponsiveContainer>
                 <div className="donut-center"><span>Local spend</span><strong>{rupees(localSpent)}</strong></div>
               </div>

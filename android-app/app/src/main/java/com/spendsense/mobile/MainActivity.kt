@@ -61,11 +61,38 @@ class MainActivity : Activity() {
         val userId = SessionStore.getUserId(this)
         val apiField = input("API server URL", apiBaseUrl, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
         content.addView(apiField)
+        text(
+            "Emulator default: http://10.0.2.2:5000/api. On a physical phone, use your computer's LAN IP instead of 10.0.2.2.",
+            11f,
+            Color.rgb(111, 124, 146)
+        )
         addButton("Save server URL") {
             apiBaseUrl = apiField.text.toString().trim().trimEnd('/')
             getSharedPreferences("settings", MODE_PRIVATE).edit().putString("api_base_url", apiBaseUrl).apply()
             message = "Server URL saved."
             render()
+        }
+        addButton("Test API connection") {
+            apiBaseUrl = apiField.text.toString().trim().trimEnd('/')
+            if (apiBaseUrl.isBlank()) {
+                message = "Error: enter the API server URL, including /api."
+                render()
+                return@addButton
+            }
+            getSharedPreferences("settings", MODE_PRIVATE).edit().putString("api_base_url", apiBaseUrl).apply()
+            message = "Checking API connection…"
+            render()
+            runOnWorker {
+                try {
+                    ApiClient.checkHealth(apiBaseUrl)
+                    runOnUiThread {
+                        message = "Connected to the SpendSense API."
+                        render()
+                    }
+                } catch (error: Exception) {
+                    showError(error)
+                }
+            }
         }
 
         if (token.isNullOrBlank() || userId.isNullOrBlank()) {

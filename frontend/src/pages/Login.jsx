@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import api from "../services/api";
 
 export default function Login() {
   const { user, login, register } = useAuth();
@@ -16,7 +17,13 @@ export default function Login() {
       if (mode === "login") await login(form.email, form.password);
       else await register(form.name, form.email, form.password);
       navigate("/");
-    } catch (err) { setError(err.response?.data?.message || "Unable to continue"); }
+    } catch (err) {
+      setError(
+        err.response?.data?.message
+        || (err.code === "ERR_NETWORK" ? `Cannot reach ${api.defaults.baseURL}. Check that the API is running and VITE_API_URL is correct.` : err.message)
+        || "Unable to continue"
+      );
+    }
   };
   return (
     <div className="auth-page">

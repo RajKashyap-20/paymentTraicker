@@ -29,7 +29,7 @@ npm run dev
 
 Open `http://localhost:5173`, register an account, and sign in. The API runs at `http://localhost:5000`. Authentication is always required; there is no guest mode.
 
-To run Android, open `android-app/` in Android Studio and launch the `app` configuration on an Android 8+ device or emulator. The debug build defaults to `http://10.0.2.2:5000/api` for the Android emulator. A physical phone needs a reachable API URL and matching CORS configuration for the web app.
+To run Android, open `android-app/` in Android Studio and launch the `app` configuration on an Android 8+ device or emulator. The debug build defaults to `http://10.0.2.2:5000/api` for the Android emulator; debug builds allow HTTP for local development. For a physical phone, set the API URL in the app to `http://<computer-LAN-IP>:5000/api`, keep the phone and computer on the same trusted Wi-Fi, and allow the API through the computer's firewall. Production builds require HTTPS and disallow cleartext traffic.
 
 ## Data and privacy
 

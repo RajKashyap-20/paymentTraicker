@@ -45,6 +45,7 @@ android {
     buildTypes {
         debug {
             isDebuggable = true
+            manifestPlaceholders["usesCleartextTraffic"] = "true"
             buildConfigField(
                 "String",
                 "API_BASE_URL",
@@ -53,6 +54,7 @@ android {
         }
         release {
             isMinifyEnabled = true
+            manifestPlaceholders["usesCleartextTraffic"] = "false"
             signingConfig = signingConfigs.getByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
