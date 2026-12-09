@@ -84,7 +84,7 @@ Deploy `frontend/` as the Vercel project. Set `VITE_API_URL` to the public API o
 
 ## Publish a downloadable Android APK
 
-The repository includes `.github/workflows/release-android.yml`. It builds a signed release APK and attaches it to a GitHub Release whenever a version tag matching `v*` is pushed.
+The repository includes `.github/workflows/release-android.yml`. When a GitHub Release is published, it builds a signed release APK and attaches it to that Release. You can also run the workflow manually from the Actions tab and provide an existing version tag.
 
 Create a release keystore once and keep a secure backup; never regenerate it for later updates:
 
@@ -101,14 +101,16 @@ Add these repository Actions secrets in GitHub:
 - `ANDROID_KEY_PASSWORD`
 - `SPENDSENSE_API_BASE_URL`: production HTTPS API URL ending in `/api`
 
-Push a version tag to build and publish:
+The workflow has `contents: write` permission to attach assets. Ensure the repository or organization Actions policy permits that workflow permission under **Settings → Actions → General → Workflow permissions**.
+
+To publish automatically, create a GitHub Release for a version tag such as `v1.0.0` and publish it. To run it manually, open **Actions → Android APK release → Run workflow**, select a branch, and enter the existing version tag in the `tag` input. The workflow checks out that tag, builds `android-app/`, uploads the APK as a workflow artifact, and attaches it to the Release. A release must have a valid API URL and signing secrets configured.
 
 ```powershell
 git tag v1.0.0
 git push origin v1.0.0
 ```
 
-The signed `app-release.apk` is available under that tag's GitHub Release for direct download. Preserve the same signing key for every future version so existing Android installs can update. Google Play restricts SMS permissions; check its current policy before Play Store distribution.
+After pushing the tag, create and publish a GitHub Release using that tag; the release workflow runs when it is published. The signed `app-release.apk` is available under the Release's **Assets** and as an artifact on the workflow run. Preserve the same signing key for every future version so existing Android installs can update. Google Play restricts SMS permissions; check its current policy before Play Store distribution.
 
 ## Validation
 
@@ -125,4 +127,4 @@ The Android CI job runs `gradle -p android-app testDebugUnitTest assembleDebug`.
 - `frontend/vercel.json` — React SPA routing
 - `backend/Dockerfile` — API container
 - `.github/workflows/ci.yml` — backend/frontend checks and Android debug build
-- `.github/workflows/release-android.yml` — signed APK publishing on version tags
+- `.github/workflows/release-android.yml` — signed APK publishing on GitHub Release publication or manual dispatch
